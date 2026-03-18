@@ -1,0 +1,12 @@
+# data files — too large for GitHub
+data/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# checkpoints — optional, can be large
+# checkpoints/
+
+# plots are fine to keep
