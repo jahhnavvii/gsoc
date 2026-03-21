@@ -1,9 +1,7 @@
-# train_pretrain.py
 import torch, os, argparse
 from torch.utils.data import DataLoader
 from datasets.jet_dataset import UnlabelledJetDataset
 from models.autoencoder import JetAutoencoder, chamfer_loss
-
 
 def train(args):
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
@@ -12,7 +10,7 @@ def train(args):
     loader = DataLoader(
         UnlabelledJetDataset(args.data_dir, args.max_points),
         batch_size=args.batch_size, shuffle=True,
-        num_workers=4, pin_memory=True
+        num_workers=0, pin_memory=False
     )
 
     model = JetAutoencoder(args.latent_dim, args.max_points).to(device)
@@ -40,9 +38,8 @@ def train(args):
         if avg < best:
             best = avg
             torch.save(model.encoder.state_dict(),
-                       f'{args.ckpt_dir}/encoder_best.pt')
+                       os.path.join(args.ckpt_dir, 'encoder_best.pt'))
             print(f'  → saved encoder (loss={best:.4f})')
-
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser()

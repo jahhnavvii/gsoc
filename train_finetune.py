@@ -1,11 +1,10 @@
-# train_finetune.py
 import torch, os, argparse
 from torch.utils.data import DataLoader
 from sklearn.metrics import roc_auc_score
 from datasets.jet_dataset import LabelledJetDataset
 from models.pointnet import PointNetPPEncoder
 from models.classifier import JetClassifier
-
+from utils.sparse import augment_points
 
 def train(args):
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
@@ -24,11 +23,11 @@ def train(args):
     model = JetClassifier(encoder, args.latent_dim,
                           freeze_encoder=args.freeze_encoder).to(device)
 
-    # Differential learning rates
     opt = torch.optim.Adam([
         {'params': model.encoder.parameters(), 'lr': 1e-4},
         {'params': model.head.parameters(),    'lr': 1e-3},
     ], weight_decay=1e-4)
+    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=args.epochs, eta_min=1e-6)
     criterion = torch.nn.CrossEntropyLoss()
     best_auc  = 0.0
     os.makedirs(args.ckpt_dir, exist_ok=True)
@@ -36,11 +35,14 @@ def train(args):
     for epoch in range(args.epochs):
         model.train()
         for pts, labels in tr_ld:
+
+            pts = torch.stack([augment_points(p, training=True) for p in pts])
             pts, labels = pts.to(device), labels.to(device)
             loss = criterion(model(pts), labels)
             opt.zero_grad()
             loss.backward()
             opt.step()
+        scheduler.step()
 
         model.eval()
         all_probs, all_labels = [], []
@@ -55,7 +57,6 @@ def train(args):
             best_auc = auc
             torch.save(model.state_dict(), f'{args.ckpt_dir}/classifier_best.pt')
             print(f'  → saved (AUC={best_auc:.4f})')
-
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser()

@@ -1,12 +1,17 @@
-# data files — too large for GitHub
+# data and checkpoints — too large for GitHub
 data/
+checkpoints/
 
-# Python cache
+# Python cache and build artifacts
 __pycache__/
 *.pyc
 *.pyo
+.dist/
+build/
 
-# checkpoints — optional, can be large
-# checkpoints/
+# IDE and notebook metadata
+.ipynb_checkpoints/
+.DS_Store
 
-# plots are fine to keep
+# Official fork clone
+ML4SCI_E2E/
